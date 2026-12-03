@@ -1,8 +1,4 @@
-import java.util.*;
-
-public class IntPoint {
-    private static final HexFormat hf = HexFormat.of().withUpperCase();
-
+public class IntPoint implements Comparable<IntPoint> {
     public final int x;
     public final int y;
 
@@ -19,16 +15,14 @@ public class IntPoint {
         return false;
     }
 
-    public String hexStr(){
-        return hf.toHexDigits(x) + hf.toHexDigits(y);
+    @Override
+    public int hashCode(){
+        return 31 * x + y;
     }
 
-    public static String groupHexStr(IntPoint... input){
-        ArrayList<String> chunks = new ArrayList<>(input.length);
-        for(IntPoint p : input) chunks.add(p.hexStr());
-        Collections.sort(chunks);
-        StringBuilder sb = new StringBuilder(chunks.size() * 16);
-        for(String s : chunks) sb.append(s);
-        return sb.toString();
+    public int compareTo(IntPoint other){
+        int score = y - other.y;
+        if(score == 0) score = x - other.x;
+        return score;
     }
 }
