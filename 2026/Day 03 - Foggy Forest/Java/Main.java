@@ -5,7 +5,7 @@ import java.nio.file.*;
 class Main {
     private static HashSet<IntPoint> readFile(Path file) throws IOException {
         String[] lines = Files.lines(file).map(String::strip).filter(s -> !s.isBlank()).toList().toArray(new String[0]);
-        HashSet<IntPoint> result = new LinkedHashSet<>();
+        HashSet<IntPoint> result = new HashSet<>();
         for(int y=0; y<lines.length; y++){
             for(int x=0; x<lines[y].length(); x++){
                 if(lines[y].charAt(x) == '#'){
