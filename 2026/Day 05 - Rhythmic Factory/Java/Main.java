@@ -160,7 +160,7 @@ class Main {
             cur_round.clear();
             cur_round.addAll(next_round);
             next_round.clear();
-            for(Long l : cur_round){
+            for(long l : cur_round){
                 for(int i=0; i<buttons.length; i++){
                     sb.setLength(0);
                     sb.append(l);
