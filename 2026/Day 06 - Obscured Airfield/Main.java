@@ -101,13 +101,7 @@ class Main{
         return results;
     }
 
-    private static boolean validOrientation(final int guess_alpha, final int guess_beta, final int guess_gamma, final BitGrid linkMap){
-        final int[] top_edge = shortestPath(guess_alpha, guess_beta, linkMap);
-        final int[] left_edge = shortestPath(guess_alpha, guess_gamma, linkMap);
-
-        final int[] top_edge_gradient = edgeGradient(top_edge, linkMap);
-        final int[] left_edge_gradient = edgeGradient(left_edge, linkMap);
-
+    private static boolean checkOrientationValidity(final int[] left_edge_gradient, final int[] top_edge_gradient){
         final int guess_one_coord_x = left_edge_gradient[1];
         final int guess_one_coord_y = top_edge_gradient[1];
 
@@ -117,34 +111,12 @@ class Main{
         final int guess_three_coord_x = left_edge_gradient[3];
         final int guess_three_coord_y = top_edge_gradient[3];
 
-        if(guess_two_coord_x - guess_one_coord_x != one_two_dist_x) return false;
-        if(guess_three_coord_x - guess_one_coord_x != one_three_dist_x) return false;
-        if(guess_three_coord_x - guess_two_coord_x != two_three_dist_x) return false;
-
-        if(guess_two_coord_y - guess_one_coord_y != one_two_dist_y) return false;
-        if(guess_three_coord_y - guess_one_coord_y != one_three_dist_y) return false;
-        if(guess_three_coord_y - guess_two_coord_y != two_three_dist_y) return false;
-
-        return true;
-    }
-
-    private static int[] findValidOrientation(final int a, final int b, final int c, final int d, final BitGrid linkmap){
-        final int[][] proposals = new int[][]{
-            {a, b, c},
-            {c, a, d},
-            {d, c, b},
-            {b, d, a},
-            {b, a, d},
-            {d, b, c},
-            {c, d, a},
-            {a, c, b},
-        };
-
-        for(int[] row : proposals){
-            if(validOrientation(row[0], row[1], row[2], linkmap)) return row;
-        }
-
-        throw new AssertionError("Somehow, no valid orientation was found.");
+        return (guess_two_coord_x - guess_one_coord_x == one_two_dist_x)
+            && (guess_three_coord_x - guess_one_coord_x == one_three_dist_x)
+            && (guess_three_coord_x - guess_two_coord_x == two_three_dist_x)
+            && (guess_two_coord_y - guess_one_coord_y == one_two_dist_y)
+            && (guess_three_coord_y - guess_one_coord_y == one_three_dist_y)
+            && (guess_three_coord_y - guess_two_coord_y == two_three_dist_y);
     }
 
     public static void main(String[] args) throws Exception {
@@ -185,16 +157,46 @@ class Main{
         final int center = path_center[path_center.length / 2];
         System.out.println("Part #1 - " + center);
 
-        final int[] orient = findValidOrientation(corner_a, corner_b, corner_c, corner_d, linkMap);
-        final int alpha = orient[0];
-        final int beta = orient[1];
-        final int gamma = orient[2];
-        final int[] top_edge = shortestPath(alpha, beta, linkMap);
-        final int[] left_edge = shortestPath(alpha, gamma, linkMap);
-        final int[] top_edge_gradient = edgeGradient(top_edge, linkMap);
-        final int[] left_edge_gradient = edgeGradient(left_edge, linkMap);
-        final int target_x = (one_coord_x - left_edge_gradient[1]) + left_edge_gradient[coord_target_id];
-        final int target_y = (one_coord_y - top_edge_gradient[1]) + top_edge_gradient[coord_target_id];
-        System.out.println("Part #2 - " + target_x + "," + target_y);
+        final int[][] proposals = new int[][]{
+            {corner_a, corner_b, corner_c},
+            {corner_c, corner_a, corner_d},
+            {corner_d, corner_c, corner_b},
+            {corner_b, corner_d, corner_a},
+            {corner_b, corner_a, corner_d},
+            {corner_d, corner_b, corner_c},
+            {corner_c, corner_d, corner_a},
+            {corner_a, corner_c, corner_b},
+        };
+
+        HashMap<IntPair, int[]> gradientCache = new HashMap<>();
+
+        for(int[] row : proposals){
+            final int guess_alpha = row[0];
+            final int guess_beta = row[1];
+            final int guess_gamma = row[2];
+
+            IntPair top_edge_basis = new IntPair(guess_alpha, guess_beta);
+            int[] top_edge_gradient = gradientCache.get(top_edge_basis);
+            if(top_edge_gradient == null){
+                top_edge_gradient = edgeGradient(shortestPath(top_edge_basis.one, top_edge_basis.two, linkMap), linkMap);
+                gradientCache.put(top_edge_basis, top_edge_gradient);
+            }
+
+            IntPair left_edge_basis = new IntPair(guess_alpha, guess_gamma);
+            int[] left_edge_gradient = gradientCache.get(left_edge_basis);
+            if(left_edge_gradient == null){
+                left_edge_gradient = edgeGradient(shortestPath(left_edge_basis.one, left_edge_basis.two, linkMap), linkMap);
+                gradientCache.put(left_edge_basis, left_edge_gradient);
+            }
+
+            if(checkOrientationValidity(left_edge_gradient, top_edge_gradient)){
+                final int target_x = (one_coord_x - left_edge_gradient[1]) + left_edge_gradient[coord_target_id];
+                final int target_y = (one_coord_y - top_edge_gradient[1]) + top_edge_gradient[coord_target_id];
+                System.out.println("Part #2 - " + target_x + "," + target_y);
+                return;
+            }
+        }
+
+        throw new AssertionError("Somehow, no valid orientation was found for Part #2.");
     }
 }
