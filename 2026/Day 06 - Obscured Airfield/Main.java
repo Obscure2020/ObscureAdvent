@@ -1,0 +1,176 @@
+import java.io.*;
+import java.util.*;
+import java.util.stream.IntStream;
+import java.nio.file.*;
+
+class Main{
+    private static final int one_coord_x = 47;
+    private static final int one_coord_y = 30;
+
+    private static final int two_coord_x = 29;
+    private static final int two_coord_y = 59;
+
+    private static final int three_coord_x = 56;
+    private static final int three_coord_y = 35;
+
+    private static final int one_two_dist_x = two_coord_x - one_coord_x;
+    private static final int one_three_dist_x = three_coord_x - one_coord_x;
+    private static final int two_three_dist_x = three_coord_x - two_coord_x;
+
+    private static final int one_two_dist_y = two_coord_y - one_coord_y;
+    private static final int one_three_dist_y = three_coord_y - one_coord_y;
+    private static final int two_three_dist_y = three_coord_y - two_coord_y;
+
+    private static final int coord_target_id = 2026;
+
+    private static BitGrid readFile(Path file) throws IOException {
+        String[] lines = Files.lines(file).map(String::strip).filter(s -> !s.isBlank()).toList().toArray(new String[0]);
+        final int size = Arrays.stream(lines).mapToInt(s -> Integer.parseInt(s.substring(0, s.indexOf('-')))).max().getAsInt() + 1;
+        BitGrid result = new BitGrid(size, size);
+
+        for(String l : lines){
+            final int mark = l.indexOf('-');
+            final int cur = Integer.parseInt(l.substring(0, mark));
+            final int[] dest = Arrays.stream(l.substring(mark + 1).split(",")).mapToInt(Integer::parseInt).toArray();
+            for(int d : dest){
+                result.setBit(cur, d, true);
+                result.setBit(d, cur, true);
+            }
+        }
+
+        return result;
+    }
+
+    private static int[] shortestPath(final int begin, final int end, BitGrid linkMap){
+        final int size = linkMap.width;
+        final int[] parents = new int[size];
+        Arrays.fill(parents, -1);
+        parents[begin] = begin;
+
+        ArrayList<Integer> currentRound = new ArrayList<>();
+        currentRound.add(begin);
+        ArrayList<Integer> nextRound = new ArrayList<>();
+        while(parents[end] < 0){
+            for(int cur : currentRound){
+                for(int x=0; x<size; x++){
+                    if(linkMap.getBit(x, cur) && (parents[x] < 0)){
+                        parents[x] = cur;
+                        nextRound.add(x);
+                    }
+                }
+            }
+            currentRound.clear();
+            currentRound.addAll(nextRound);
+            nextRound.clear();
+        }
+
+        int step = end;
+        nextRound.add(step);
+        while(step != begin){
+            step = parents[step];
+            nextRound.add(step);
+        }
+        Collections.reverse(nextRound);
+
+        return nextRound.stream().mapToInt(i -> i).toArray();
+    }
+
+    private static int distanceToEdge(final int[] edge, final int start, final BitGrid linkMap){
+        if(Arrays.stream(edge).filter(i -> i == start).count() > 0) return 0;
+        return Arrays.stream(edge).map(i -> shortestPath(start, i, linkMap).length).parallel().min().getAsInt() - 1;
+    }
+
+    private static boolean validOrientation(final int guess_alpha, final int guess_beta, final int guess_gamma, final BitGrid linkMap){
+        final int[] top_edge = shortestPath(guess_alpha, guess_beta, linkMap);
+        final int[] left_edge = shortestPath(guess_alpha, guess_gamma, linkMap);
+
+        final int guess_one_coord_x = distanceToEdge(left_edge, 1, linkMap);
+        final int guess_one_coord_y = distanceToEdge(top_edge, 1, linkMap);
+
+        final int guess_two_coord_x = distanceToEdge(left_edge, 2, linkMap);
+        final int guess_two_coord_y = distanceToEdge(top_edge, 2, linkMap);
+
+        final int guess_three_coord_x = distanceToEdge(left_edge, 3, linkMap);
+        final int guess_three_coord_y = distanceToEdge(top_edge, 3, linkMap);
+
+        if(guess_two_coord_x - guess_one_coord_x != one_two_dist_x) return false;
+        if(guess_three_coord_x - guess_one_coord_x != one_three_dist_x) return false;
+        if(guess_three_coord_x - guess_two_coord_x != two_three_dist_x) return false;
+
+        if(guess_two_coord_y - guess_one_coord_y != one_two_dist_y) return false;
+        if(guess_three_coord_y - guess_one_coord_y != one_three_dist_y) return false;
+        if(guess_three_coord_y - guess_two_coord_y != two_three_dist_y) return false;
+
+        return true;
+    }
+
+    private static int[] findValidOrientation(final int a, final int b, final int c, final int d, final BitGrid linkmap){
+        final int[][] proposals = new int[][]{
+            {a, b, c},
+            {c, a, d},
+            {d, c, b},
+            {b, d, a},
+            {b, a, d},
+            {d, b, c},
+            {c, d, a},
+            {a, c, b},
+        };
+
+        for(int[] row : proposals){
+            if(validOrientation(row[0], row[1], row[2], linkmap)) return row;
+        }
+
+        throw new AssertionError("Somehow, no valid orientation was found.");
+    }
+
+    public static void main(String[] args) throws Exception {
+        final BitGrid linkMap = readFile(Paths.get("input.txt"));
+        final int size = linkMap.width;
+
+        final int[] corner_ids = IntStream.range(0, size).filter(i -> {
+            int count = 0;
+            for(int x=0; x<size; x++){
+                if(linkMap.getBit(x, i)) count++;
+            }
+            return count == 2;
+        }).sorted().toArray();
+
+        final int corner_a = corner_ids[0];
+
+        final ArrayList<int[]> corner_paths = new ArrayList<>(3);
+        corner_paths.add(shortestPath(corner_a, corner_ids[1], linkMap));
+        corner_paths.add(shortestPath(corner_a, corner_ids[2], linkMap));
+        corner_paths.add(shortestPath(corner_a, corner_ids[3], linkMap));
+        Collections.sort(corner_paths, Comparator.comparingInt(arr -> arr.length));
+
+        assert corner_paths.get(0).length == corner_paths.get(1).length;
+        assert corner_paths.get(0).length < corner_paths.get(2).length;
+        assert (corner_paths.get(0).length & 1) == 1;
+
+        final int corner_b = corner_paths.get(0)[corner_paths.get(0).length - 1];
+        final int corner_c = corner_paths.get(1)[corner_paths.get(1).length - 1];
+        final int corner_d = corner_paths.get(2)[corner_paths.get(2).length - 1];
+
+        final int[] path_c_d = shortestPath(corner_c, corner_d, linkMap);
+        assert path_c_d.length == corner_paths.get(0).length;
+
+        final int mid_a_b = corner_paths.get(0)[corner_paths.get(0).length / 2];
+        final int mid_c_d = path_c_d[path_c_d.length / 2];
+
+        final int[] path_center = shortestPath(mid_a_b, mid_c_d, linkMap);
+        final int center = path_center[path_center.length / 2];
+        System.out.println("Part #1 - " + center);
+
+        final int[] orient = findValidOrientation(corner_a, corner_b, corner_c, corner_d, linkMap);
+        final int alpha = orient[0];
+        final int beta = orient[1];
+        final int gamma = orient[2];
+        final int[] top_edge = shortestPath(alpha, beta, linkMap);
+        final int[] left_edge = shortestPath(alpha, gamma, linkMap);
+        final int compare_x = distanceToEdge(left_edge, 1, linkMap);
+        final int compare_y = distanceToEdge(top_edge, 1, linkMap);
+        final int target_x = (one_coord_x - compare_x) + distanceToEdge(left_edge, coord_target_id, linkMap);
+        final int target_y = (one_coord_y - compare_y) + distanceToEdge(top_edge, coord_target_id, linkMap);
+        System.out.println("Part #2 - " + target_x + "," + target_y);
+    }
+}
