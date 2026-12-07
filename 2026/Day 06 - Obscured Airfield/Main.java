@@ -75,23 +75,47 @@ class Main{
         return nextRound.stream().mapToInt(i -> i).toArray();
     }
 
-    private static int distanceToEdge(final int[] edge, final int start, final BitGrid linkMap){
-        if(Arrays.stream(edge).filter(i -> i == start).count() > 0) return 0;
-        return Arrays.stream(edge).map(i -> shortestPath(start, i, linkMap).length).parallel().min().getAsInt() - 1;
+    private static int[] edgeGradient(final int[] edge, final BitGrid linkMap){
+        final int size = linkMap.width;
+        final int[] results = new int[size];
+        Arrays.fill(results, -1);
+        ArrayList<Integer> currentRound = new ArrayList<>();
+        for(int i : edge){
+            results[i] = 0;
+            currentRound.add(i);
+        }
+        ArrayList<Integer> nextRound = new ArrayList<>();
+        while(!currentRound.isEmpty()){
+            for(int cur : currentRound){
+                for(int x=0; x<size; x++){
+                    if(linkMap.getBit(x, cur) && (results[x] < 0)){
+                        results[x] = results[cur] + 1;
+                        nextRound.add(x);
+                    }
+                }
+            }
+            currentRound.clear();
+            currentRound.addAll(nextRound);
+            nextRound.clear();
+        }
+        return results;
     }
 
     private static boolean validOrientation(final int guess_alpha, final int guess_beta, final int guess_gamma, final BitGrid linkMap){
         final int[] top_edge = shortestPath(guess_alpha, guess_beta, linkMap);
         final int[] left_edge = shortestPath(guess_alpha, guess_gamma, linkMap);
 
-        final int guess_one_coord_x = distanceToEdge(left_edge, 1, linkMap);
-        final int guess_one_coord_y = distanceToEdge(top_edge, 1, linkMap);
+        final int[] top_edge_gradient = edgeGradient(top_edge, linkMap);
+        final int[] left_edge_gradient = edgeGradient(left_edge, linkMap);
 
-        final int guess_two_coord_x = distanceToEdge(left_edge, 2, linkMap);
-        final int guess_two_coord_y = distanceToEdge(top_edge, 2, linkMap);
+        final int guess_one_coord_x = left_edge_gradient[1];
+        final int guess_one_coord_y = top_edge_gradient[1];
 
-        final int guess_three_coord_x = distanceToEdge(left_edge, 3, linkMap);
-        final int guess_three_coord_y = distanceToEdge(top_edge, 3, linkMap);
+        final int guess_two_coord_x = left_edge_gradient[2];
+        final int guess_two_coord_y = top_edge_gradient[2];
+
+        final int guess_three_coord_x = left_edge_gradient[3];
+        final int guess_three_coord_y = top_edge_gradient[3];
 
         if(guess_two_coord_x - guess_one_coord_x != one_two_dist_x) return false;
         if(guess_three_coord_x - guess_one_coord_x != one_three_dist_x) return false;
@@ -167,10 +191,10 @@ class Main{
         final int gamma = orient[2];
         final int[] top_edge = shortestPath(alpha, beta, linkMap);
         final int[] left_edge = shortestPath(alpha, gamma, linkMap);
-        final int compare_x = distanceToEdge(left_edge, 1, linkMap);
-        final int compare_y = distanceToEdge(top_edge, 1, linkMap);
-        final int target_x = (one_coord_x - compare_x) + distanceToEdge(left_edge, coord_target_id, linkMap);
-        final int target_y = (one_coord_y - compare_y) + distanceToEdge(top_edge, coord_target_id, linkMap);
+        final int[] top_edge_gradient = edgeGradient(top_edge, linkMap);
+        final int[] left_edge_gradient = edgeGradient(left_edge, linkMap);
+        final int target_x = (one_coord_x - left_edge_gradient[1]) + left_edge_gradient[coord_target_id];
+        final int target_y = (one_coord_y - top_edge_gradient[1]) + top_edge_gradient[coord_target_id];
         System.out.println("Part #2 - " + target_x + "," + target_y);
     }
 }
