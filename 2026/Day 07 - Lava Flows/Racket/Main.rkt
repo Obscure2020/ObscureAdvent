@@ -32,7 +32,7 @@
 )
 
 (define lines (with-input-from-file "input.txt" readfile #:mode 'text))
-(define node-names (flatten (list "SHOVEL" "X" (remove* (list "SHOVEL" "X") (sort (remove-duplicates (flatten (map extract-node-names lines))) string<?)))))
+(define node-names (sort (remove-duplicates (flatten (map extract-node-names lines))) string<?))
 (define num-rows (length lines))
 (define num-cols (+ (length node-names) 2))
 (define pre-matrix (make-vector (* num-rows num-cols) 0))
