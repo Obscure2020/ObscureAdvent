@@ -28,26 +28,19 @@ class Main {
             long start = Long.parseLong(matcher.group(2)) - 1;
             long len = Long.parseLong(matcher.group(3));
             return new long[] {start, len};
-        } else {
-            throw new AssertionError("Input does not match expected form.");
         }
+        throw new AssertionError("Input does not match expected form.");
     }
 
     public static void main(String[] args) throws Exception {
         final long[] params = readFile(Paths.get("input.txt"));
-        final long len = params[1];
-        long start = params[0];
-        long end = start + len;
 
-        System.out.print("Part #1 - ");
-        for(long l=start; l<end; l++) System.out.print(getExtendedChar(l));
-        System.out.println();
-
-        start += 100000000000000L;
-        end = start + len;
-
-        System.out.print("Part #2 - ");
-        for(long l=start; l<end; l++) System.out.print(getExtendedChar(l));
-        System.out.println();
+        for(int i=0; i<2; i++){
+            System.out.print("Part #" + (i+1) + " - ");
+            final long start = params[0] + 100000000000000L * i;
+            final long end = start + params[1];
+            for(long l=start; l<end; l++) System.out.print(getExtendedChar(l));
+            System.out.println();
+        }
     }
 }
