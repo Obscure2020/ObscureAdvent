@@ -7,8 +7,7 @@ class Cleanup {
         assert root.isDirectory();
         return Arrays.stream(root.listFiles())
             .filter(File::isDirectory)
-            .filter(f -> !f.getName().startsWith("."))
-            .filter(f -> !f.getName().startsWith("Incomplete"))
+            .filter(f -> !(f.getName().startsWith(".") || f.getName().startsWith("Incomplete")))
             .toList();
     }
     private static String[] getFilters(File list) throws FileNotFoundException {
