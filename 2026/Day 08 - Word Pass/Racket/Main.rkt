@@ -1,15 +1,16 @@
 #lang racket
 
 (define (normalize-newlines-unicode input)
+  (define prev-work input)
   (define work input)
-  (set! work (string-replace work "\r\n" "\n"))
+  (let loop () (set! work (string-replace work "\r\n" "\n")) (unless (string=? prev-work work) (set! prev-work work) (loop)))
   (set! work (string-replace work "\x0b" "\n"))
   (set! work (string-replace work "\f" "\n"))
   (set! work (string-replace work "\r" "\n"))
   (set! work (string-replace work "\x85" "\n"))
   (set! work (string-replace work "\u2028" "\n"))
   (set! work (string-replace work "\u2029" "\n"))
-  (if (string=? work input) work (normalize-newlines-unicode work))
+  work
 )
 
 (define (get-extended-char seed index)
